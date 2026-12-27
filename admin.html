@@ -1,0 +1,325 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F0EDE5">
+  <title>CTA Link Manager</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --cream: #F0EDE5;
+      --teal: #004643;
+      --muted: #77827D;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 35px 20px;
+      background: var(--cream);
+      color: var(--teal);
+      font-family: Poppins, sans-serif;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      margin: 45px auto;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: .65;
+    }
+
+    h1 {
+      margin: 10px 0 8px;
+      font-size: 29px;
+      line-height: 1.3;
+      letter-spacing: -1px;
+    }
+
+    .description {
+      margin: 0 0 35px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .panel {
+      padding: 23px 20px;
+      border: 1px solid rgba(0,70,67,.10);
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 12px 35px rgba(0,50,47,.05);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      min-height: 49px;
+      padding: 12px 14px;
+      border: 1px solid #D9E0DA;
+      border-radius: 11px;
+      outline: none;
+      background: #fff;
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 13px;
+      transition: border .2s;
+    }
+
+    input:focus {
+      border-color: var(--teal);
+    }
+
+    .field {
+      margin-bottom: 22px;
+    }
+
+    .preview {
+      margin-top: 9px;
+      padding: 13px;
+      min-height: 48px;
+      overflow-wrap: anywhere;
+      border-radius: 10px;
+      background: #F5F6F2;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .preview a {
+      color: var(--teal);
+      text-decoration: underline;
+    }
+
+    .save-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--teal);
+      color: var(--cream);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .2s, transform .2s;
+    }
+
+    .save-button:active {
+      transform: scale(.97);
+    }
+
+    .save-button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    .status {
+      min-height: 20px;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .status.success { color: #16834D; }
+    .status.error { color: #C33D3D; }
+
+    .divider {
+      height: 1px;
+      margin: 22px 0;
+      background: #EDF0EB;
+    }
+
+    .lock-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <div class="eyebrow">MYLES PROJECT</div>
+    <h1>CTA Link Manager</h1>
+    <p class="description">
+      Update the destination of your landing page button without editing your website code.
+    </p>
+
+    <section class="panel">
+      <div class="field">
+        <label for="adminPassword">Admin Password</label>
+        <input
+          type="password"
+          id="adminPassword"
+          placeholder="Enter admin password"
+          autocomplete="current-password"
+        >
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <label>Currently Saved Link</label>
+        <div class="preview" id="currentPreview">
+          Loading saved link...
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="newLink">New CTA Destination URL</label>
+        <input
+          type="url"
+          id="newLink"
+          placeholder="https://example.com"
+          autocomplete="url"
+        >
+      </div>
+
+      <button class="save-button" id="saveButton" type="button">
+        <span>Save Link</span>
+        <span aria-hidden="true">→</span>
+      </button>
+
+      <div class="status" id="status"></div>
+
+      <p class="lock-note">
+        Your changes will automatically apply to the landing page after saving.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "/api/cta-link";
+
+    const passwordInput = document.getElementById("adminPassword");
+    const linkInput = document.getElementById("newLink");
+    const preview = document.getElementById("currentPreview");
+    const statusBox = document.getElementById("status");
+    const saveButton = document.getElementById("saveButton");
+
+    function showStatus(message, type = "") {
+      statusBox.textContent = message;
+      statusBox.className = "status " + type;
+    }
+
+    function displayLink(url) {
+      preview.replaceChildren();
+
+      if (!url) {
+        preview.textContent = "No CTA link has been saved yet.";
+        return;
+      }
+
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.target = "_blank";
+      anchor.rel = "noopener noreferrer";
+      anchor.textContent = url;
+
+      preview.appendChild(anchor);
+    }
+
+    async function loadSavedLink() {
+      try {
+        const response = await fetch(API_URL);
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to load saved link.");
+        }
+
+        displayLink(result.url);
+        if (result.url) linkInput.value = result.url;
+
+      } catch (error) {
+        preview.textContent = "Unable to load the saved link.";
+        showStatus(error.message, "error");
+      }
+    }
+
+    saveButton.addEventListener("click", async () => {
+      const password = passwordInput.value.trim();
+      const url = linkInput.value.trim();
+
+      if (!password) {
+        showStatus("Enter your admin password.", "error");
+        passwordInput.focus();
+        return;
+      }
+
+      try {
+        const parsedUrl = new URL(url);
+
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+          throw new Error("Only HTTP or HTTPS links are allowed.");
+        }
+      } catch (error) {
+        showStatus(error.message === "Only HTTP or HTTPS links are allowed."
+          ? error.message
+          : "Enter a valid destination URL.", "error");
+        linkInput.focus();
+        return;
+      }
+
+      saveButton.disabled = true;
+      saveButton.querySelector("span").textContent = "Saving...";
+      showStatus("Saving your new link...");
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ password, url })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || "Unable to save link.");
+        }
+
+        displayLink(result.url);
+        linkInput.value = result.url;
+        showStatus("CTA link updated successfully.", "success");
+
+      } catch (error) {
+        showStatus(error.message || "Something went wrong.", "error");
+      } finally {
+        saveButton.disabled = false;
+        saveButton.querySelector("span").textContent = "Save Link";
+      }
+    });
+
+    loadSavedLink();
+  </script>
+</body>
+</html>
