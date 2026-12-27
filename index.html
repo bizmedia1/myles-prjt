@@ -311,11 +311,25 @@
     </div>
   </footer>
 
-  <script>
-    // Replace this with your actual destination URL.
-    const CTA_URL = "https://YOUR-CTA-URL-HERE.com";
 
-    document.getElementById("mainCta").href = CTA_URL;
-  </script>
+<script>
+  const CTA_URL = "https://YOUR-CTA-URL-HERE.com";
+  const ctaButton = document.getElementById("mainCta");
+
+  // Use the saved admin link when available.
+  fetch("/api/cta-link")
+    .then(response => response.json())
+    .then(result => {
+      if (result.success && result.url) {
+        ctaButton.href = result.url;
+      } else {
+        ctaButton.href = CTA_URL;
+      }
+    })
+    .catch(() => {
+      ctaButton.href = CTA_URL;
+    });
+</script>
+
 </body>
 </html>
